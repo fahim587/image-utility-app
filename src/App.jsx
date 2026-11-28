@@ -199,17 +199,26 @@ const router = createBrowserRouter([
 
 
 
-      // Video & Audio
-      { path: "video-cutter", element: <><SeoManager toolName="Video Cutter" /><VideoCutter /></> },
-      { path: "video-compress", element: <><SeoManager toolName="Video Compressor" /><VideoCompress /></> },
-      { path: "video-convert", element: <><SeoManager toolName="Video Converter" /><VideoConvert /></> },
-      { path: "video-rotate", element: <><SeoManager toolName="Video Rotate" /><VideoRotate /></> },
-      { path: "video-crop", element: <><SeoManager toolName="Video Crop" /><VideoCrop /></> },
-      { path: "video-to-gif", element: <><SeoManager toolName="Video to GIF" /><VideoToGif /></> },
-      { path: "mp3-cutter", element: <><SeoManager toolName="MP3 Cutter" /><Mp3Cutter /></> },
-      { path: "audio-convert", element: <><SeoManager toolName="Audio Converter" /><AudioConvert /></> },
-      { path: "volume-booster", element: <><SeoManager toolName="Volume Booster" /><VolumeBooster /></> },
-      { path: "audio-speed", element: <><SeoManager toolName="Audio Speed Changer" /><AudioSpeed /></> },
+     // Video Tools
+{ path: "video-cutter", element: <><SeoManager toolName="Video Cutter" /><VideoCutter /></> },
+{ path: "video-compress", element: <><SeoManager toolName="Video Compressor" /><VideoCompress /></> },
+{ path: "video-compressor", element: <><SeoManager toolName="Video Compressor" /><VideoCompress /></> },
+{ path: "video-convert", element: <><SeoManager toolName="Video Converter" /><VideoConvert /></> },
+{ path: "video-converter", element: <><SeoManager toolName="Video Converter" /><VideoConvert /></> },
+{ path: "video-rotate", element: <><SeoManager toolName="Video Rotate" /><VideoRotate /></> },
+{ path: "video-crop", element: <><SeoManager toolName="Video Crop" /><VideoCrop /></> },
+{ path: "video-to-gif", element: <><SeoManager toolName="Video to GIF" /><VideoToGif /></> },
+
+// Audio Cutter
+{ path: "audio-cutter", element: <><SeoManager toolName="Audio Cutter" /><Mp3Cutter /></> },
+{ path: "mp3-cutter", element: <><SeoManager toolName="MP3 Cutter" /><Mp3Cutter /></> },
+
+// Audio Converter
+{ path: "audio-converter", element: <><SeoManager toolName="Audio Converter" /><AudioConvert /></> },
+{ path: "audio-convert", element: <><SeoManager toolName="Audio Converter" /><AudioConvert /></> },
+
+{ path: "volume-booster", element: <><SeoManager toolName="Volume Booster" /><VolumeBooster /></> },
+{ path: "audio-speed", element: <><SeoManager toolName="Audio Speed Changer" /><AudioSpeed /></> },
 
       // Utility
       { path: "qr-generator", element: <><SeoManager toolName="QR Code Generator" /><QrGenerator /></> },
