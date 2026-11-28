@@ -15,6 +15,13 @@ export default defineConfig({
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp"
+    },
+    proxy: {
+      '/mail-api': {
+        target: 'https://api.mail.tm',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/mail-api/, '')
+      }
     }
   },
 
@@ -33,7 +40,7 @@ export default defineConfig({
             if (id.includes('jspdf') || id.includes('pdf-lib') || id.includes('pdfjs-dist')) {
               return 'vendor-pdf';
             }
-            // অন্যান্য বড় ইউটিলিটি (যেমন: Tesseract, Framer Motion)
+            // অন্যান্য বড় ইউটিলিটি (যেমন: Tesseract, Framer Motion)
             if (id.includes('tesseract.js') || id.includes('framer-motion')) {
               return 'vendor-utils';
             }

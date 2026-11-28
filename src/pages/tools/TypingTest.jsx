@@ -84,7 +84,7 @@ const ProTypingTest = () => {
                             <span className="text-emerald-600 font-bold tracking-widest text-[10px] uppercase">Pro Typing</span>
                         </div>
                         <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-                            SiteNexa <span className="text-emerald-600">Type</span>
+                            Googiz <span className="text-emerald-600">Type</span>
                         </h1>
                     </div>
                     
