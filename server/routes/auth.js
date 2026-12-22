@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import sendEmail from "../utils/sendEmail.js";
+import { verifyToken } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -111,33 +112,56 @@ router.post("/login", async (req, res) => {
   }
 });
 
+
 // =============================
-// PROFILE
+// PROFILE - VERIFIED USER
 // =============================
-router.get("/profile", async (req, res) => {
+router.get("/profile", verifyToken, async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "No token provided" });
-    }
-
-    const token = authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select("-password");
+    const user = req.user;
 
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
     }
 
-    return res.json(user);
-
+    // Return only fields required by the frontend.
+    return res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      plan: user.plan || "free",
+      isPro: user.isPro === true,
+      aiCredits: user.aiCredits ?? 0,
+      monthlyAiCredits: user.monthlyAiCredits ?? 0,
+      topupAiCredits: user.topupAiCredits ?? 0,
+      promoAiCredits: user.promoAiCredits ?? 0,
+      availableAiCredits:
+        (user.monthlyAiCredits ?? 0) +
+        (user.topupAiCredits ?? 0) +
+        (user.promoAiCredits ?? 0) +
+        (user.aiCredits ?? 0),
+      aiUsageToday: user.aiUsageToday ?? 0,
+      lastUsageDate: user.lastUsageDate || null,
+      usageCount: user.usageCount ?? 0,
+      usageLimit: user.usageLimit ?? 5,
+      subscriptionDate: user.subscriptionDate || null,
+      subscriptionStatus: user.subscriptionStatus || "inactive",
+      currentPeriodEnd: user.currentPeriodEnd || null,
+      cancelAtPeriodEnd: user.cancelAtPeriodEnd === true,
+    });
   } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
+    console.error("Profile Error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load profile.",
+    });
   }
 });
+
 
 // =============================
 // FORGOT PASSWORD
@@ -205,4 +229,3 @@ router.post("/reset-password/:token", async (req, res) => {
 });
 
 export default router;
-

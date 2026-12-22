@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -21,7 +21,7 @@ export default function AIPDFSummarizer() {
   const [pdfPreview, setPdfPreview] = useState(null);
   const [fileType, setFileType] = useState("txt");
 
-  // PDF থেকে টেক্সট এক্সট্রাক্ট এবং প্রিভিউ জেনারেট করা
+  // PDF à¦¥à§‡à¦•à§‡ à¦Ÿà§‡à¦•à§à¦¸à¦Ÿ à¦à¦•à§à¦¸à¦Ÿà§à¦°à¦¾à¦•à§à¦Ÿ à¦à¦¬à¦‚ à¦ªà§à¦°à¦¿à¦­à¦¿à¦‰ à¦œà§‡à¦¨à¦¾à¦°à§‡à¦Ÿ à¦•à¦°à¦¾
   const extractTextFromPDF = async (file) => {
     const reader = new FileReader();
     return new Promise((resolve, reject) => {
@@ -32,7 +32,7 @@ export default function AIPDFSummarizer() {
           const loadingTask = pdfjsLib.getDocument({ data: typedArray });
           const pdf = await loadingTask.promise;
 
-          // প্রথম পেজ থেকে প্রিভিউ ইমেজ জেনারেট
+          // à¦ªà§à¦°à¦¥à¦® à¦ªà§‡à¦œ à¦¥à§‡à¦•à§‡ à¦ªà§à¦°à¦¿à¦­à¦¿à¦‰ à¦‡à¦®à§‡à¦œ à¦œà§‡à¦¨à¦¾à¦°à§‡à¦Ÿ
           const page = await pdf.getPage(1);
           const viewport = page.getViewport({ scale: 0.5 });
           const canvas = document.createElement("canvas");
@@ -93,17 +93,14 @@ export default function AIPDFSummarizer() {
       }
 
       // API Call with proper template literal and environment variable
-      const apiUrl = import.meta.env.VITE_API_URL || "https://your-backend.onrender.com";
-      const res = await fetch(`${apiUrl}/api/ai/generate-content`, {
+      const apiUrl = import.meta.env.VITE_API_URL || "";
+      const res = await fetch(`${apiUrl}/api/ai/summarize-pdf`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}` 
         },
-        body: JSON.stringify({
-          topic: `Summarize this PDF content clearly in bullet points:\n${text}`,
-          type: "pdf-summary"
-        })
+        body: JSON.stringify({ text })
       });
 
       const data = await res.json();
@@ -115,7 +112,7 @@ export default function AIPDFSummarizer() {
       }
     } catch (error) {
       console.error(error);
-      alert("⚠️ Service Error: Check connection or server status.");
+      alert("âš ï¸ Service Error: Check connection or server status.");
     } finally {
       setLoading(false);
     }

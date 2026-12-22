@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import imageCompression from "browser-image-compression";
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, Sparkles, Copy, Check, Download, Image as ImageIcon, Loader2, ChevronDown, AlertCircle } from "lucide-react";
@@ -12,16 +13,46 @@ export default function AIImageExplainer() {
   const [showOptions, setShowOptions] = useState(false);
   const [fileType, setFileType] = useState("txt");
 
-  const handleFile = (e) => {
-    const selected = e.target.files[0];
+  const handleFile = async (e) => {
+    const selected = e.target.files?.[0];
     if (!selected) return;
-    setFile(selected);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreview(reader.result);
-      setResult(""); // নতুন ছবি আপলোড করলে আগের রেজাল্ট মুছে যাবে
-    };
-    reader.readAsDataURL(selected);
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(selected.type)) {
+      alert("Please upload a JPG, PNG or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (selected.size > 20 * 1024 * 1024) {
+      alert("Image must be smaller than 20 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    try {
+      const compressed = await imageCompression(selected, {
+        maxSizeMB: 1,
+        maxWidthOrHeight: 1920,
+        useWebWorker: true,
+        initialQuality: 0.82,
+        fileType: selected.type,
+      });
+
+      const reader = new FileReader();
+
+      reader.onloadend = () => {
+        setFile(compressed);
+        setPreview(reader.result);
+        setResult("");
+      };
+
+      reader.readAsDataURL(compressed);
+    } catch (error) {
+      console.error("AI image compression failed:", error);
+      alert("Image processing failed. Please try another image.");
+    }
   };
 
   const handleExplain = async () => {
@@ -35,8 +66,8 @@ export default function AIImageExplainer() {
 
     try {
       const token = localStorage.getItem("token");
-      
-      // এপিআই ইউআরএল ফিক্স করা হয়েছে (ব্যাকটিক ব্যবহার করা হয়েছে)
+
+      // à¦à¦ªà¦¿à¦†à¦‡ à¦‡à¦‰à¦†à¦°à¦à¦² à¦«à¦¿à¦•à§à¦¸ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡ (à¦¬à§à¦¯à¦¾à¦•à¦Ÿà¦¿à¦• à¦¬à§à¦¯à¦¬à¦¹à¦¾à¦° à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡)
       const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ai/explain-image`, {
         method: "POST",
         headers: {
@@ -58,7 +89,7 @@ export default function AIImageExplainer() {
 
     } catch (error) {
       console.error(error);
-      alert(`⚠️ Error: ${error.message}. Please try again later.`);
+      alert(`âš ï¸ Error: ${error.message}. Please try again later.`);
     } finally {
       setLoading(false);
     }
@@ -109,7 +140,7 @@ export default function AIImageExplainer() {
 
       <div className="min-h-screen bg-[#F8FAFC] pt-32 pb-20 px-6 font-sans">
         <div className="max-w-5xl mx-auto">
-          
+
           <div className="text-center mb-12">
              <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight">
                Free AI Image Explainer: <span className="text-blue-600">Visual Insights</span>
@@ -121,17 +152,17 @@ export default function AIImageExplainer() {
 
           <div className="bg-white rounded-[2.5rem] p-6 md:p-10 shadow-xl border border-gray-100 relative overflow-hidden">
             <div className="relative z-10 space-y-8">
-              
+
               <div className="space-y-4">
                 <label className="text-sm font-bold text-gray-700 uppercase tracking-wider flex items-center gap-2">
                   <ImageIcon size={18} className="text-blue-600" /> Source Image
                 </label>
-                
+
                 <div className="relative group border-2 border-dashed border-gray-200 rounded-[2rem] p-3 transition-all hover:border-blue-500 bg-gray-50 min-h-[400px] flex items-center justify-center overflow-hidden">
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    onChange={handleFile} 
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFile}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                   />
                   {!preview ? (
@@ -146,7 +177,7 @@ export default function AIImageExplainer() {
                     <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full h-full relative">
                        <img src={preview} alt="AI Preview" className="w-full max-h-[600px] object-contain rounded-xl shadow-md" />
                        {loading && (
-                          <motion.div 
+                          <motion.div
                             initial={{ top: "0%" }}
                             animate={{ top: "100%" }}
                             transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
@@ -169,21 +200,21 @@ export default function AIImageExplainer() {
                 </button>
 
                 <div className="relative w-full md:w-auto">
-                  <button 
+                  <button
                     onClick={() => setShowOptions(!showOptions)}
                     className="w-full md:w-auto bg-gray-100 hover:bg-gray-200 text-gray-700 px-8 py-5 rounded-2xl font-bold flex items-center justify-between gap-3 transition-all"
                   >
                     Actions <ChevronDown size={20} className={showOptions ? 'rotate-180' : ''} />
                   </button>
-                  
+
                   <AnimatePresence>
                     {showOptions && (
-                      <motion.div 
+                      <motion.div
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
                         className="absolute bottom-full mb-2 right-0 w-56 bg-white rounded-2xl shadow-2xl border p-2 z-50"
                       >
                         <div className="px-3 py-2 border-b mb-1">
-                          <select 
+                          <select
                             value={fileType}
                             onChange={(e) => setFileType(e.target.value)}
                             className="w-full p-2 bg-gray-50 border rounded-lg text-sm font-bold outline-none text-gray-700"

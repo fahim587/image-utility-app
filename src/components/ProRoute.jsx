@@ -1,21 +1,26 @@
-import { Navigate } from "react-router-dom";
+﻿import { Navigate } from "react-router-dom";
+import { useAuth } from "../pages/AuthContext";
 
-const ProRoute = ({ children }) => {
-  const token = localStorage.getItem("token");
-  const plan = localStorage.getItem("plan");
+export default function ProRoute({ children }) {
+  const { token, user, loading } = useAuth();
 
-  // login না থাকলে login page
-  if (!token) {
-    return <Navigate to="/login" replace />;
+  if (!token) return <Navigate to="/login" replace />;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-blue-600" />
+      </div>
+    );
   }
 
-  // free user হলে pricing page
-  if (plan === "free" || !plan) {
-    return <Navigate to="/pricing" replace />;
-  }
+  if (!user) return <Navigate to="/login" replace />;
 
-  // pro বা lifetime হলে access
+  const plan = String(user.plan || "free").trim().toLowerCase();
+  const hasPaidAccess =
+    user.isPro === true || plan === "pro" || plan === "studio";
+
+  if (!hasPaidAccess) return <Navigate to="/pricing" replace />;
+
   return children;
-};
-
-export default ProRoute;
+}

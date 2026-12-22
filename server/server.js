@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import multer from "multer";
 import fs from "fs";
@@ -13,7 +13,7 @@ import { PDFDocument } from "pdf-lib";
 import aiRoutes from "./routes/ai.js";
 import authRoutes from "./routes/auth.js";
 import paymentRoutes from "./routes/payment.js";
-
+import { startCreditExpiryScheduler } from "./src/modules/capabilities/credit-expiry.scheduler.js";
 dotenv.config();
 
 const app = express();
@@ -51,7 +51,10 @@ app.use("/uploads", express.static("uploads"));
 /* ================= DB ================= */
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connected"))
+  .then(() => {
+    console.log("✅ MongoDB Connected");
+    startCreditExpiryScheduler();
+  })
   .catch((err) => console.log("❌ MongoDB Error:", err));
 
 /* ================= ROUTES ================= */
@@ -250,52 +253,6 @@ app.post("/api/sign-pdf", upload.single("file"), async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: "Sign failed" });
-  }
-});
-
-/* ================= AI ================= */
-app.post("/api/explain-image", upload.single("image"), async (req, res) => {
-  const file = req.file;
-
-  if (!file) return res.status(400).json({ error: "Image required" });
-
-  try {
-    const base64 = fs.readFileSync(file.path).toString("base64");
-
-    const response = await axios.post(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        model: "openai/gpt-4o-mini",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: "Explain this image" },
-              {
-                type: "image_url",
-                image_url: {
-                  url: `data:image/png;base64,${base64}`,
-                },
-              },
-            ],
-          },
-        ],
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        },
-      }
-    );
-
-    fs.unlinkSync(file.path);
-
-    res.json({
-      success: true,
-      explanation: response.data.choices[0].message.content,
-    });
-  } catch (err) {
-    res.status(500).json({ error: "AI failed" });
   }
 });
 

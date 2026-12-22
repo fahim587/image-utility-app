@@ -68,6 +68,7 @@ export const toolCategories = [
     name: "Video Tools",
     icon: <Video size={24} />,
     items: [
+      { name: "Video Studio", path: "/video-studio", icon: <Video size={20} />, color: "bg-violet-500" },
       { name: "Video Cutter", path: "/video-cutter", icon: <Scissors size={20} />, color: "bg-pink-600" },
       { name: "Video Compressor", path: "/video-compress", icon: <Download size={20} />, color: "bg-purple-600" },
       { name: "Video Converter", path: "/video-convert", icon: <RefreshCw size={20} />, color: "bg-blue-500" },

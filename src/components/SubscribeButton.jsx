@@ -1,44 +1,45 @@
-import axios from "axios";
+﻿import axios from "axios";
 
-export default function SubscribeButton({ plan }) {
+export default function SubscribeButton({ plan = "pro" }) {
   const handlePayment = async () => {
     try {
-      // 1. Get userId from LocalStorage
-      const userId = localStorage.getItem("userId"); 
-      
-      // Console logs for debugging
-      console.log("Sending Plan:", plan);
-      console.log("Found User ID:", userId);
+      const token = localStorage.getItem("token");
 
-      if (!userId) {
-        // Changed this line to English
-        alert("User ID not found! Please login first.");
+      if (!token) {
+        alert("Please login first to subscribe.");
+        window.location.href = "/login";
         return;
       }
 
-      // ২. Request to create payment session
-const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/payment/create-checkout-session`, {
-  plan,
-  userId,
-});
+      const apiUrl = import.meta.env.VITE_API_URL || "";
+      const res = await axios.post(
+        `${apiUrl}/api/payment/create-checkout-session`,
+        { plan },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
 
-      // 3. Redirect to Stripe Checkout
-      if (res.data.url) {
+      if (res.data?.url) {
         window.location.href = res.data.url;
+        return;
       }
+
+      alert("Checkout could not be started. Please try again.");
     } catch (err) {
       console.error("Payment error:", err.response?.data || err.message);
-      // Backend error message or fallback
-      alert("Error: " + (err.response?.data?.error || "Something went wrong"));
+      alert(
+        err.response?.data?.error ||
+        "Payment could not be started. Please try again."
+      );
     }
   };
 
   return (
-    <button 
-      className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+    <button
+      type="button"
+      className="w-full bg-blue-600 text-white font-bold py-4 px-6 rounded-2xl hover:bg-blue-700 transition shadow-lg shadow-blue-200"
       onClick={handlePayment}
     >
-      Buy Now
+      Upgrade to Pro
     </button>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Helmet } from "react-helmet-async";
 import { motion, AnimatePresence } from "framer-motion";
 import { Video, Sparkles, Copy, Check, Download, Upload, Loader2, ChevronDown, AlertCircle, ArrowLeft, Trash2 } from "lucide-react";
@@ -14,16 +14,26 @@ const AIVideoScript = () => {
 
     const handleGenerate = async () => {
         if (!topic) return alert("Please enter a video topic!");
+
+        const token = localStorage.getItem("token");
+        if (!token) {
+            alert("Please login first to use AI tools.");
+            return;
+        }
         
         setLoading(true);
-        setResult(""); // নতুন রেজাল্টের জন্য আগেরটা ক্লিয়ার করা
+        setResult(""); // à¦¨à¦¤à§à¦¨ à¦°à§‡à¦œà¦¾à¦²à§à¦Ÿà§‡à¦° à¦œà¦¨à§à¦¯ à¦†à¦—à§‡à¦°à¦Ÿà¦¾ à¦•à§à¦²à¦¿à¦¯à¦¼à¦¾à¦° à¦•à¦°à¦¾
         
         try {
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/ai/generate-content`, {                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ 
-                    topic: `Write a viral video script for: ${topic}. Include Hook, Body, and Call to Action.`, 
-                    type: "video-script" 
+                const apiUrl = import.meta.env.VITE_API_URL || "";
+            const response = await fetch(`${apiUrl}/api/ai/generate-video-script`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    topic: `Write a viral video script for: ${topic}. Include Hook, Body, and Call to Action.`
                 })
             });
             const data = await response.json();
@@ -34,7 +44,7 @@ const AIVideoScript = () => {
             }
         } catch (error) {
             console.error("Error:", error);
-            alert("⚠️ Connection Error: Please ensure your backend server is running.");
+            alert("âš ï¸ Connection Error: Please ensure your backend server is running.");
         }
         setLoading(false);
     };
