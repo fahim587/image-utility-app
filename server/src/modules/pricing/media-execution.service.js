@@ -1,4 +1,4 @@
-﻿import {
+import {
   calculateUnitReservation,
   calculateActualUnitUsageCredits,
 } from "./unit-pricing.registry.js";
@@ -26,12 +26,13 @@ export async function executeMediaWithCredits({
 
   if (
     typeof operation !== "function" ||
-    typeof getActualUnits !== "function"
+    typeof getActualUnits !== "function" ||
+    typeof pricing?.reserve !== "function" ||
+    typeof pricing?.settle !== "function"
   ) {
-    throw new Error("A valid media operation and usage resolver are required.");
+    throw new Error("A valid media operation, pricing service and usage resolver are required.");
   }
 
-  // Calculate the maximum charge before contacting the provider.
   const reservationQuote = pricing.reserve({ modelId, units });
 
   const pricingSnapshot = Object.freeze({
@@ -52,31 +53,58 @@ export async function executeMediaWithCredits({
 
   let providerResult;
 
-  // Refund only when the provider operation itself fails.
   try {
     providerResult = await operation();
   } catch (operationError) {
     try {
-      await req.refundUsage(reservation);
+      const refunded = await req.refundUsage(reservation);
+
+      if (refunded !== true) {
+        const error = new Error(
+          "Provider failed and credit refund requires reconciliation."
+        );
+        error.status = 503;
+        error.code = "MEDIA_REFUND_PENDING";
+        throw error;
+      }
     } catch (refundError) {
-      throw new AggregateError(
+      if (refundError.code === "MEDIA_REFUND_PENDING") {
+        throw refundError;
+      }
+
+      const error = new AggregateError(
         [operationError, refundError],
         "Media operation failed and its credit refund also failed."
       );
+      error.status = 503;
+      error.code = "MEDIA_REFUND_PENDING";
+      throw error;
     }
 
     throw operationError;
   }
 
-  // The provider succeeded. Do not refund if settlement fails:
-  // the reservation remains available for reconciliation.
-  const actualUnits = getActualUnits(providerResult);
+  // Provider succeeded. Never refund after this point.
+  // Failed settlement leaves the reservation for reconciliation.
+  let actualUsage;
 
-  const actualUsage = pricing.settle({
-    modelId,
-    units: actualUnits,
-    reservedUnits: reservationQuote.units,
-  });
+  try {
+    const actualUnits = getActualUnits(providerResult);
+
+    actualUsage = pricing.settle({
+      modelId,
+      units: actualUnits,
+      reservedUnits: reservationQuote.units,
+    });
+  } catch (pricingError) {
+    const error = new Error(
+      "Provider succeeded, but usage pricing requires reconciliation."
+    );
+    error.status = 503;
+    error.code = "MEDIA_PRICING_RECONCILIATION_REQUIRED";
+    error.cause = pricingError;
+    throw error;
+  }
 
   const settlementMetadata = {
     usageAvailable: true,
@@ -88,17 +116,35 @@ export async function executeMediaWithCredits({
     providerCostUsd: actualUsage.providerCostUsd,
     customerPriceUsd: actualUsage.customerPriceUsd,
     pricingVersion: actualUsage.pricingVersion,
+    pricingSnapshot,
   };
 
-  const settled = await req.settleUsage(
-    reservation,
-    actualUsage.credits,
-    settlementMetadata
-  );
+  let settled;
+
+  try {
+    settled = await req.settleUsage(
+      reservation,
+      actualUsage.credits,
+      settlementMetadata
+    );
+  } catch (settlementError) {
+    settlementError.status = 503;
+    settlementError.code = "MEDIA_SETTLEMENT_PENDING";
+    throw settlementError;
+  }
+
+  if (settled !== true) {
+    const error = new Error(
+      "Media credit settlement could not be confirmed."
+    );
+    error.status = 503;
+    error.code = "MEDIA_SETTLEMENT_PENDING";
+    throw error;
+  }
 
   return Object.freeze({
     result: providerResult,
     usage: actualUsage,
-    settled,
+    settled: true,
   });
 }

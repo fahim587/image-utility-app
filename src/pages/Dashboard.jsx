@@ -24,6 +24,7 @@ export default function Dashboard() {
   const { user, loading, logout } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [billingLoading, setBillingLoading] = useState(false);
+  const [creditPurchaseLoading, setCreditPurchaseLoading] = useState("");
 
   // Always use the verified account data from AuthContext.
   const effectivePlan = String(user?.plan || "free")
@@ -77,6 +78,45 @@ export default function Dashboard() {
       setBillingLoading(false);
     }
   };
+  const handleBuyCredits = async (packId) => {
+    if (creditPurchaseLoading) return;
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      setCreditPurchaseLoading(packId);
+
+      const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+      const response = await axios.post(
+        `${apiUrl}/api/payment/create-credit-checkout-session`,
+        { packId },
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 20000,
+        }
+      );
+
+      if (!response.data?.url) {
+        throw new Error("Checkout URL was not returned.");
+      }
+
+      window.location.assign(response.data.url);
+    } catch (err) {
+      console.error("Credit checkout error:", err.response?.data || err.message);
+      alert(
+        err.response?.data?.error ||
+        "Unable to start credit purchase. Please try again."
+      );
+      setCreditPurchaseLoading("");
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/login", { replace: true });
@@ -344,7 +384,48 @@ export default function Dashboard() {
               >
                 <CreditCard size={18} />
                 {billingLoading ? "Opening Billing..." : "Manage Billing & Payments"}
-              </button>            </div>
+              </button>
+
+              <div className="mt-5 border-t border-gray-100 pt-5">
+                <h3 className="text-base font-bold text-gray-900">
+                  Buy AI Credits
+                </h3>
+                <p className="mt-1 text-xs text-gray-500">
+                  One-time purchase. Purchased credits do not expire.
+                </p>
+
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[
+                    { id: "credits_2000", credits: "2,000", price: "$2" },
+                    { id: "credits_5000", credits: "5,000", price: "$5" },
+                    { id: "credits_10000", credits: "10,000", price: "$10" },
+                  ].map((pack) => (
+                    <button
+                      key={pack.id}
+                      type="button"
+                      onClick={() => handleBuyCredits(pack.id)}
+                      disabled={Boolean(creditPurchaseLoading)}
+                      className="rounded-xl border border-gray-200 p-3 text-left transition hover:border-blue-400 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span className="block text-lg font-bold text-gray-900">
+                        {pack.credits}
+                      </span>
+                      <span className="mt-1 block text-sm font-semibold text-blue-700">
+                        {creditPurchaseLoading === pack.id
+                          ? "Opening checkout..."
+                          : pack.price}
+                      </span>
+                      <span className="mt-1 block text-xs text-gray-500">
+                        AI Credits
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-gray-400">
+                  Secure payment powered by Stripe. Credits are added after payment confirmation.
+                </p>
+              </div>
+            </div>
 
             {/* Upgrade Card */}
             {!isPro && (

@@ -96,11 +96,7 @@ export default function PaymentSuccess() {
             return;
           }
 
-          if (response.data?.success === false) {
-            setStatus("error");
-            toast.error("The checkout session could not be verified.");
-            return;
-          }
+
         } catch (error) {
           if (cancelled) return;
 
